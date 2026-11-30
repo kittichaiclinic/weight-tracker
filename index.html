@@ -1770,7 +1770,19 @@ function nbWeightCardHtml(recs) {
         <div class="ch-wrap"><canvas id="nb-weight-chart"></canvas></div>
       </div>`;
 }
+// กราฟแตะง่ายบนจอสัมผัส: แตะใกล้จุดตามแนวแกน x ก็แสดงค่าได้ (ไม่ต้องแตะโดนจุดเล็กๆ พอดี) + จุดและพื้นที่รับสัมผัสใหญ่ขึ้น
+function chartTouchDefaults(){
+  if (typeof Chart === "undefined" || Chart.__touchTuned) return;
+  Chart.__touchTuned = true;
+  Chart.defaults.interaction = { mode:"nearest", axis:"x", intersect:false };
+  Chart.defaults.elements.point.hitRadius = 30;
+  Chart.defaults.elements.point.hoverRadius = 8;
+  Chart.defaults.plugins.tooltip.padding = 10;
+  Chart.defaults.plugins.tooltip.titleFont = { size:14 };
+  Chart.defaults.plugins.tooltip.bodyFont = { size:15, weight:"bold" };
+}
 function drawNbWeightChart(recs, pd) {
+  chartTouchDefaults();
   const ctx = document.getElementById("nb-weight-chart"); if (!ctx || !recs || !recs.length) return;
   if (nbWeightChart) nbWeightChart.destroy();
   const dup = {}; recs.forEach(r => { dup[r.date] = (dup[r.date] || 0) + 1; });
@@ -1779,7 +1791,7 @@ function drawNbWeightChart(recs, pd) {
   const goal = pd && pd.goalWeight ? parseFloat(pd.goalWeight) : null;
   const F = {family:"Noto Sans Thai"};
   const datasets = [{ label:"น้ำหนัก (kg)", data:vals, borderColor:"#377fbe", backgroundColor:"rgba(55,127,190,.1)",
-    borderWidth:2.5, tension:.3, spanGaps:true, pointBackgroundColor:"#377fbe", pointRadius:4 }];
+    borderWidth:2.5, tension:.3, spanGaps:true, pointBackgroundColor:"#377fbe", pointRadius:5 }];
   if (goal) datasets.push({ label:"เป้าหมาย", data:labels.map(() => goal), borderColor:"#549ad4", borderWidth:1.5, borderDash:[5,5], pointRadius:0 });
   const lo = Math.min(...vals, goal || Infinity), hi = Math.max(...vals);
   nbWeightChart = new Chart(ctx, {
@@ -2591,9 +2603,10 @@ function goToApptPage() {
 }
 
 function makeLineChart(ctx, label, data, labels, color, goalLine) {
+  chartTouchDefaults();
   const datasets = [{
     label, data, borderColor:color, backgroundColor:color+"22",
-    borderWidth:2.5, pointBackgroundColor:color, pointRadius:4, tension:.3, spanGaps:true
+    borderWidth:2.5, pointBackgroundColor:color, pointRadius:5, tension:.3, spanGaps:true
   }];
   if (goalLine) datasets.push({
     label:"เป้าหมาย", data:labels.map(()=>goalLine),
