@@ -77,6 +77,12 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .drg-b{height:46px;min-width:46px;padding:0 14px;border:1.5px solid var(--bd);border-radius:12px;background:var(--cd);color:var(--tx);font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .drg-b.on{background:var(--rose-btn);border-color:var(--rose-btn);color:#fff}
 .drg-b:active{transform:scale(.94)}
+.pen-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pen-tg.on{background:#1f7a3d;border-color:#1f7a3d;color:#fff}
+.pen-sel{flex:1 1 180px;min-width:0;height:46px;font-size:15px}
+.pen-hint{font-size:11.5px;color:var(--tx2);margin-top:3px;min-height:0}
+.pen-hint:empty{display:none}
+
 #en-drug-mounjaro{--dc:#7b4fb8;border-color:#7b4fb8;color:#7b4fb8}
 #en-drug-wegovy{--dc:#8b5a2b;border-color:#8b5a2b;color:#8b5a2b}
 #en-drug-mounjaro.on{background:#7b4fb8;color:#fff}
@@ -115,6 +121,8 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
   .en-a .en-r-a > .fg{grid-column:span 2;order:0}
   #en-draft-banner{grid-column:1/-1;order:1}
   .en-a .en-drug{grid-column:1/-1;order:2}
+  .en-a .en-pen{grid-column:1/-1;order:2}
+  .en-grid .pen-sel,.en-grid .pen-tg{height:40px}
   .en-a .en-r-b > .fg{grid-column:span 2;order:3}
   .en-bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #en-bg-hint{min-height:0!important;margin-top:2px!important}
@@ -1855,12 +1863,15 @@ function setEntryDrug(drug, byUser, wantDose){
   document.getElementById("en-doses").innerHTML = list.map(x=>`<button type="button" class="drg-b drg-d${x===dose?" on":""}" data-d="${x}" onclick="setEntryDose('${x}')">${x}</button>`).join("");
   hid.value = drug==="wegovy" ? "Wegovy " + dose : dose;
   if (byUser) _entryDirty = true;
+  if (_entryPenOn) fillEntryPens();
+  updatePenHint();
 }
 function setEntryDose(d){
   const hid = document.getElementById("en-ds"); if (!hid) return;
   hid.value = _entryDrug==="wegovy" ? "Wegovy " + d : d;
   document.querySelectorAll("#en-doses .drg-b").forEach(b=>b.classList.toggle("on", b.dataset.d===d));
   _entryDirty = true;
+  updatePenHint();
 }
 // เครื่องหมายบอกว่าวันที่เลือก (ปกติคือวันนี้) มีการบันทึกข้อมูลของผู้ป่วยคนนี้แล้ว
 function updateEntrySavedBadge(){
@@ -1876,6 +1887,72 @@ function updateEntrySavedBadge(){
   if (["chest","waist","hip","armR","armL","thighR","thighL"].some(has)) parts.push("สัดส่วน");
   const lbl = day === today() ? "บันทึกวันนี้แล้ว" : "บันทึกวันที่ " + day + " แล้ว";
   el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:#e3f4e8;color:#1f7a3d;border:1px solid #9fd5b0;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700">✅ ${lbl}${parts.length?` <span style="font-weight:500">(${parts.join(" · ")})</span>`:""}</span>`;
+}
+// ── บันทึกปากกา → Stock (MJ_Pens/MJ_Injections ชีทเดียวกับหน้า Stock) ──
+let _mjPens = null, _mjPensAt = 0, _entryPenOn = false, _entryPenId = "";
+function mjNameKey(x){ return String(x||"").replace(/\s+/g,"").replace(/^(นางสาว|น\.ส\.|นาง|นาย|คุณ|ด\.ช\.|ด\.ญ\.)/,""); }
+function mjSameName(a,b){ const x=mjNameKey(a), y=mjNameKey(b); return x.length>=3 && y.length>=3 && (x.includes(y)||y.includes(x)); }
+function newPenInjId(){ return "wt" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+async function toggleEntryPen(){
+  _entryPenOn = !_entryPenOn;
+  const tg = document.getElementById("en-pen-tg"), sel = document.getElementById("en-pen-sel");
+  if (!tg || !sel) return;
+  tg.classList.toggle("on", _entryPenOn);
+  sel.style.display = _entryPenOn ? "" : "none";
+  if (!_entryPenOn) { updatePenHint(); return; }
+  _entryPenId = newPenInjId();   // id คงที่ต่อการบันทึก 1 ครั้ง — ส่งซ้ำ (retry) แล้วฝั่ง Stock ไม่เพิ่มแถวซ้ำ
+  if (!_mjPens || Date.now() - _mjPensAt > 60000) {
+    sel.innerHTML = '<option value="">กำลังโหลดแท่งยา...</option>';
+    try {
+      const r = await apiGet({action:"getMJPens", key:staffKey});
+      if (!r.success) throw new Error(r.message || "โหลดไม่สำเร็จ");
+      _mjPens = r.pens || []; _mjPensAt = Date.now();
+    } catch(e) {
+      sel.innerHTML = '<option value="">โหลดแท่งยาไม่ได้ — ปิดแล้วเปิดใหม่</option>';
+      document.getElementById("en-pen-hint").textContent = "❌ " + e.message;
+      return;
+    }
+  }
+  fillEntryPens();
+}
+function fillEntryPens(){
+  const sel = document.getElementById("en-pen-sel"); if (!sel || !_mjPens) return;
+  const keep = sel.value;
+  const brand = _entryDrug || "mounjaro";
+  const list = _mjPens.filter(p => p.brand === brand);
+  if (!list.length) { sel.innerHTML = '<option value="">ไม่มีแท่ง ' + (brand==="wegovy"?"Wegovy":"Mounjaro") + ' ที่ใช้อยู่</option>'; updatePenHint(); return; }
+  const personal = list.filter(p => p.group === "personal");
+  const shared = list.filter(p => p.group === "shared").sort((a,b) => b.lastSeq - a.lastSeq); // แท่งรวมที่ใช้ล่าสุดขึ้นก่อน
+  const opt = p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.serial)} · ${escapeHtml(p.dose)} mg${p.lastPatient?" · ล่าสุด "+escapeHtml(p.lastPatient):""}</option>`;
+  sel.innerHTML = (personal.length ? `<optgroup label="👤 ปากกาส่วนตัว">${personal.map(opt).join("")}</optgroup>` : "") +
+                  (shared.length ? `<optgroup label="👥 แท่งรวม">${shared.map(opt).join("")}</optgroup>` : "");
+  // เลือกให้อัตโนมัติ: ปากกาส่วนตัวที่ชื่อตรงกับผู้ป่วย → ไม่มีก็แท่งรวมที่ใช้ล่าสุด
+  const mine = personal.find(p => mjSameName(p.serial, currentName));
+  const pick = (keep && list.some(p => p.id === keep)) ? keep : (mine ? mine.id : (shared[0] ? shared[0].id : list[0].id));
+  sel.value = pick;
+  updatePenHint();
+}
+function updatePenHint(){
+  const h = document.getElementById("en-pen-hint"); if (!h) return;
+  if (!_entryPenOn) { h.textContent = ""; return; }
+  const sel = document.getElementById("en-pen-sel");
+  if (!sel || !sel.value) { h.textContent = ""; return; }
+  const dose = parseFloat((String((document.getElementById("en-ds")||{}).value||"").match(/[\d.]+/)||[""])[0]);
+  const bg = parseFloat(V("en-bg"));
+  h.textContent = "จะบันทึกลง Stock: " + (_entryDrug==="wegovy"?"Wegovy":"Mounjaro") + " " + (isNaN(dose)?"-":dose) + " mg · ฿" + (isNaN(bg)?0:bg) + " · " + (currentName||"");
+}
+async function savePenToStock(dt){
+  // คืนข้อความผิดพลาด หรือ "" ถ้าสำเร็จ
+  const sel = document.getElementById("en-pen-sel");
+  const dose = parseFloat((String(V("en-ds")).match(/[\d.]+/)||[""])[0]);
+  const body = { action:"addMJInjection", id:_entryPenId, patient:currentName, penId:sel.value, dose, revenue:parseFloat(V("en-bg"))||0, injDate:dt, key:staffKey };
+  let r = await api(body);
+  if (!r.success && r.duplicate) {
+    if (!confirm(r.message + "\n\nบันทึกซ้ำอีกครั้งหรือไม่?")) return "ข้ามการบันทึกซ้ำ";
+    r = await api({...body, force:true});
+  }
+  if (r.success) { _mjPensAt = 0; return ""; }   // ล้างแคชรายการแท่ง (ข้อมูล "ใช้ล่าสุด" เปลี่ยนแล้ว)
+  return r.message || "ไม่ทราบสาเหตุ";
 }
 // ค่าเฉลี่ยโดยประมาณ (นิ้ว) ใช้เป็นจุดเริ่มเมื่อช่องว่าง — ผู้ป่วยใหม่ไม่ต้องกดจาก 0 ขึ้นมาเอง
 const MEAS_SEED = {
@@ -2014,10 +2091,17 @@ async function renderEntry() {
           </div>
           <input type="hidden" id="en-ds" value="">
         </div>
+        ${patientMode?"":`<div class="fg en-pen">
+          <div class="pen-row">
+            <button type="button" class="drg-b pen-tg" id="en-pen-tg" onclick="toggleEntryPen()">💉 บันทึกปากกา (Stock)</button>
+            <select id="en-pen-sel" class="pen-sel" style="display:none" onchange="_entryDirty=true;updatePenHint()"></select>
+          </div>
+          <div class="pen-hint" id="en-pen-hint"></div>
+        </div>`}
         <div class="r3 en-r-b">
           ${patientMode?"":`<div class="fg"><label>เป้าหมาย (kg)</label><input type="number" inputmode="decimal" id="pl-gw" step="0.1" min="0" value="${d.goalWeight||""}" oninput="_entryDirty=true">
             <div style="font-size:11.5px;color:var(--tx2);margin-top:2px;min-height:0">${goalLeft}</div></div>`}
-          <div class="fg"><label>งบ (฿)</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="en-bg" value="1700" list="en-bg-list" autocomplete="off"
+          <div class="fg"><label>งบ (฿)</label><input type="text" inputmode="numeric" pattern="[0-9]*" id="en-bg" value="1700" list="en-bg-list" autocomplete="off" oninput="updatePenHint()"
             oninput="this.value=this.value.replace(/[^0-9]/g,'');this.dataset.touched='1'"
             onfocus="this.dataset.v=this.value;this.value=''" onblur="if(!this.value)this.value=this.dataset.v||''">
             <datalist id="en-bg-list"><option value="0"><option value="890"><option value="1500"><option value="1700"><option value="5000"><option value="6000"><option value="20900"></datalist>
@@ -2103,7 +2187,7 @@ async function renderEntry() {
 
     // เช็คว่ามีน้ำหนักจากเครื่องชั่งรออยู่ไหม (กดบันทึกจากหน้าเชื่อมเครื่องชั่ง FG2015ULB) — เติมให้อัตโนมัติ
     updateEntrySavedBadge();
-    _entryDrug = null;
+    _entryDrug = null; _entryPenOn = false; _entryPenId = "";
     { const recs = d.records || []; let ld = null; for (let i=recs.length-1;i>=0;i--) { if (String(recs[i].dose==null?"":recs[i].dose).trim()) { ld = recs[i]; break; } } initEntryDrug(ld); } // ใช้ยา/โดสจากครั้งล่าสุดที่มีบันทึกโดสจริง (แถวน้ำหนักล้วนจากเครื่องชั่งไม่มีโดส)
     if (!patientMode) { checkDraftScaleReading(); loadMcCharge(); }
   } catch(e) { v.innerHTML = err(e.message); }
@@ -2265,6 +2349,12 @@ async function submitEntry() {
       return;
     }
   }
+  if (!patientMode && _entryPenOn) {
+    const ps = document.getElementById("en-pen-sel");
+    if (!ps || !ps.value) { toast("เลือกแท่งยาก่อน (หรือปิด \"บันทึกปากกา\")","err"); return; }
+    const pd = parseFloat((String(V("en-ds")).match(/[\d.]+/)||[""])[0]);
+    if (!(pd > 0)) { toast("เลือกโดสยาก่อนบันทึกปากกา","err"); return; }
+  }
   // ลบ field ว่างออก
   Object.keys(payload).forEach(k => { if(payload[k]==="") delete payload[k]; });
   showSaveOverlay("กำลังบันทึก...");
@@ -2296,6 +2386,12 @@ async function submitEntry() {
       }
     }
 
+    let penMsg = "";
+    if (!patientMode && _entryPenOn) {
+      try { penMsg = await savePenToStock(dt); } catch(e) { penMsg = e.message; }
+    }
+    const penDone = !patientMode && _entryPenOn && !penMsg;
+
     set("en-w","");
     // จำแพทย์ที่เลือกไว้ ให้เป็นค่าเริ่มต้นของรอบถัดไป — ลดการเลือกซ้ำทุกครั้งถ้าคนเดียวใช้แอปนี้ทั้งวัน
     const chosenDr = V("en-dr");
@@ -2311,8 +2407,9 @@ async function submitEntry() {
       showSaveDoneOverlay("✅ บันทึกน้ำหนักแล้ว");
       toast("⚠️ บันทึกไม่สำเร็จ: " + failedParts.join(", ") + " — กรุณาลองแก้ไขอีกครั้ง", "err");
     } else {
-      showSaveDoneOverlay("✅ อัปเดตข้อมูลแล้ว");
+      showSaveDoneOverlay(penDone ? "✅ อัปเดตข้อมูล + บันทึกปากกาแล้ว" : "✅ อัปเดตข้อมูลแล้ว");
     }
+    if (penMsg) toast("⚠️ บันทึกข้อมูลผู้ป่วยแล้ว แต่ลง Stock ปากกาไม่สำเร็จ: " + penMsg + " — ไปเพิ่มในหน้า Stock เอง", "err");
   } catch(e) { hideSaveOverlay(); toast("❌ บันทึกไม่ได้: "+e.message,"err"); }
 }
 
