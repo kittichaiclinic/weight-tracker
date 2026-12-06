@@ -80,6 +80,11 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .pen-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pen-sel{flex:1 1 180px;min-width:0;height:46px;font-size:15px}
 .pen-sel.armed{border-color:#1f7a3d;background:#e9f6ee;color:#14532d;font-weight:700}
+.pen-imp{flex:0 0 auto;height:46px;padding:0 12px;border:1.5px solid #7b4fb8;border-radius:12px;background:#f3ecfb;color:#5b3593;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.pen-imp:active{transform:scale(.96)}
+.pi-row{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 14px;margin-bottom:8px;border:1.5px solid var(--bd);border-radius:12px;background:var(--cd);font-family:var(--sans);font-size:16px;color:var(--tx);text-align:left;cursor:pointer;touch-action:manipulation}
+.pi-row:active{background:#f3ecfb;border-color:#7b4fb8}
+.pi-row .pi-b{margin-left:auto;font-size:12px;font-weight:700;color:#fff;border-radius:8px;padding:2px 8px}
 .pen-hint{font-size:11.5px;color:var(--tx2);margin-top:3px;min-height:0}
 .pen-hint:empty{display:none}
 
@@ -122,7 +127,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
   #en-draft-banner{grid-column:1/-1;order:1}
   .en-a .en-drug{grid-column:1/-1;order:2}
   .en-a .en-pen{grid-column:1/-1;order:2}
-  .en-grid .pen-sel{height:40px}
+  .en-grid .pen-sel,.en-grid .pen-imp{height:40px}
   .pen-hint{display:none}
   .en-a .en-r-b > .fg{grid-column:span 2;order:3}
   .en-bn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1955,6 +1960,46 @@ function updatePenHint(){
   h.textContent = "จะบันทึกลง Stock: " + (_entryDrug==="wegovy"?"Wegovy":"Mounjaro") + " " + (isNaN(dose)?"-":dose) + " mg · ฿" + (isNaN(bg)?0:bg) + " · " + (currentName||"");
   if (selEl) selEl.title = h.textContent;
 }
+// นำเข้าปากกาส่วนตัว: เลือกจากแท่งที่ "ยังไม่เปิดใช้" → ฝั่ง Stock เปลี่ยนชื่อเป็น "ชื่อผู้ป่วย + วันที่นำเข้า" และย้ายเป็นปากกาส่วนตัว
+function penImportName(){
+  const th=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  const n = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 60000);   // เวลาไทย
+  return currentName + " " + ("0"+n.getDate()).slice(-2) + " " + th[n.getMonth()] + " " + (n.getFullYear()+543);
+}
+let _penImpList = [];
+async function openPenImport(){
+  if (!currentName) { toast("ยังไม่ได้เลือกผู้ป่วย","err"); return; }
+  const head = `<div class="modal-title">📥 นำเข้าปากกาส่วนตัว<span class="modal-x" onclick="closeModal()">✕</span></div>`;
+  showModal(head + `<div style="padding:18px 0;text-align:center;color:var(--tx2)">กำลังโหลดแท่งที่ยังไม่เปิดใช้...</div>`);
+  let r;
+  try { r = await apiGet({action:"getMJPens", key:staffKey}); if (!r.success) throw new Error(r.message||"โหลดไม่สำเร็จ"); }
+  catch(e) { showModal(head + `<div style="color:#b3261e;padding:10px 0">❌ ${escapeHtml(e.message)}</div>`); return; }
+  _mjPens = r.pens || []; _mjPensAt = Date.now();
+  const cur = _entryDrug || "mounjaro";
+  _penImpList = (r.unopened || []).slice().sort((a,b) => (b.brand===cur) - (a.brand===cur));
+  if (!_penImpList.length) { showModal(head + `<div style="padding:14px 0;color:var(--tx2)">ไม่มีแท่งที่ยังไม่เปิดใช้ใน Stock</div>`); return; }
+  const col = b => b==="wegovy" ? "#8b5a2b" : "#7b4fb8";
+  showModal(head + `<div style="font-size:13px;color:var(--tx2);margin-bottom:10px">เลือกแท่งที่ยังไม่เปิดใช้ → จะเปลี่ยนชื่อเป็น<br><b style="color:var(--tx)">${escapeHtml(penImportName())}</b></div>` +
+    _penImpList.map((p,i) => `<button type="button" class="pi-row" onclick="doPenImport(${i})">💉 <b>${escapeHtml(p.serial)}</b> · ${escapeHtml(p.dose)} mg<span class="pi-b" style="background:${col(p.brand)}">${p.brand==="wegovy"?"Wegovy":"Mounjaro"}</span></button>`).join(""));
+}
+async function doPenImport(i){
+  const p = _penImpList[i]; if (!p) return;
+  const nm = penImportName();
+  if (!confirm('นำเข้าแท่ง "' + p.serial + '" (' + p.dose + ' mg)\nเปลี่ยนชื่อเป็น "' + nm + '" ?')) return;
+  showModal(`<div style="padding:22px 0;text-align:center;color:var(--tx2)">กำลังนำเข้า...</div>`);
+  try {
+    const r = await api({action:"importMJPen", penId:p.id, patient:currentName, key:staffKey});
+    if (!r.success) throw new Error(r.message || "ไม่ทราบสาเหตุ");
+    closeModal();
+    const r2 = await apiGet({action:"getMJPens", key:staffKey});
+    if (r2.success) { _mjPens = r2.pens || []; _mjPensAt = Date.now(); }
+    _penWant = true; _entryDirty = true;
+    if (p.brand !== (_entryDrug||"mounjaro")) setEntryDrug(p.brand, true); else fillEntryPens();
+    const sel = document.getElementById("en-pen-sel");
+    if (sel) { sel.value = p.id; updatePenHint(); }
+    toast("นำเข้าปากกาแล้ว: " + (r.serial || nm), "ok");
+  } catch(e) { closeModal(); toast("นำเข้าไม่สำเร็จ: " + e.message, "err"); }
+}
 async function savePenToStock(dt){
   // คืนข้อความผิดพลาด หรือ "" ถ้าสำเร็จ
   const sel = document.getElementById("en-pen-sel");
@@ -2106,7 +2151,8 @@ async function renderEntry() {
           <input type="hidden" id="en-ds" value="">
         </div>
         ${patientMode?"":`<div class="fg en-pen">
-          <select id="en-pen-sel" class="pen-sel" style="width:100%" onchange="penUserPick()"><option value="">💉 กำลังโหลดแท่งยา...</option></select>
+          <div class="pen-row" style="flex-wrap:nowrap"><select id="en-pen-sel" class="pen-sel" onchange="penUserPick()"><option value="">💉 กำลังโหลดแท่งยา...</option></select>
+          <button type="button" class="pen-imp" onclick="openPenImport()">📥 นำเข้าปากกาส่วนตัว</button></div>
           <div class="pen-hint" id="en-pen-hint"></div>
         </div>`}
         <div class="r3 en-r-b">
