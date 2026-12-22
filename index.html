@@ -79,6 +79,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .drg-b:active{transform:scale(.94)}
 .pen-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pen-sel{flex:1 1 180px;min-width:0;height:46px;font-size:15px}
+.pen-sel.done{border-color:#2b6cb0;background:#eaf2fb;color:#1e4e8c;font-weight:700}
 .pen-sel.armed{border-color:#1f7a3d;background:#e9f6ee;color:#14532d;font-weight:700}
 .pen-imp{flex:0 0 auto;height:46px;padding:0 12px;border:1.5px solid #7b4fb8;border-radius:12px;background:#f3ecfb;color:#5b3593;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .pen-imp:active{transform:scale(.96)}
@@ -1897,40 +1898,48 @@ function updateEntrySavedBadge(){
 // ── บันทึกปากกา → Stock (MJ_Pens/MJ_Injections ชีทเดียวกับหน้า Stock) ──
 // เลือกแท่งในช่องนี้ = บันทึกการฉีดลง Stock ตอนกด "บันทึกข้อมูลทั้งหมด"; เลือก "ไม่บันทึกปากกา" = ไม่แตะ Stock
 // เปิดหน้ามาจะโหลดรายการแท่งและเลือกแท่งให้เลย (ช่องเป็นสีเขียวเมื่อจะบันทึก Stock) — ไม่ต้องการให้เลือก "ไม่บันทึกปากกา"
-let _mjPens = null, _mjPensAt = 0, _entryPenId = "", _penWant = false, _penLoadSeq = 0;
+let _mjPens = null, _mjPensAt = 0, _entryPenId = "", _penWant = false, _penLoadSeq = 0, _mjDayInj = [], _penDone = false, _submitting = false;
 function mjNameKey(x){ return String(x||"").replace(/\s+/g,"").replace(/^(นางสาว|น\.ส\.|นาง|นาย|คุณ|ด\.ช\.|ด\.ญ\.)/,""); }
 function mjSameName(a,b){ const x=mjNameKey(a), y=mjNameKey(b); return x.length>=3 && y.length>=3 && (x.includes(y)||y.includes(x)); }
 function newPenInjId(){ return "wt" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
 function penSelected(){ const s = document.getElementById("en-pen-sel"); return !!(s && s.value); }
 function penUserPick(){ _penWant = penSelected(); _entryDirty = true; updatePenHint(); }
-function penAutoPick(){ if (_penWant || !document.getElementById("en-pen-sel")) return; _penWant = true; fillEntryPens(); }
-async function initEntryPens(){
-  _entryPenId = newPenInjId();   // id คงที่ต่อการบันทึก 1 ครั้ง — ส่งซ้ำ (retry) แล้วฝั่ง Stock ไม่เพิ่มแถวซ้ำ
-  _penWant = true;   // ค่าเริ่มต้น: เลือกแท่งให้เลย (ปากกาส่วนตัวของผู้ป่วย → ไม่มีก็แท่งรวมที่ถูกใช้ล่าสุด)
+function penAutoPick(){ if (_penWant || _penDone || !document.getElementById("en-pen-sel")) return; _penWant = true; fillEntryPens(); }
+// โหลดรายการแท่ง + รายการฉีดของ "วันที่ที่เลือก" จาก Stock — ถ้าผู้ป่วยคนนี้ลง Stock วันนั้นแล้ว จะไม่เลือกแท่งให้ (กันบันทึกซ้ำ)
+async function loadEntryPens(first){
   const sel = document.getElementById("en-pen-sel"); if (!sel) return;
   const seq = ++_penLoadSeq, nameAtCall = currentName;
-  if (!_mjPens || Date.now() - _mjPensAt > 60000) {
-    try {
-      const r = await apiGet({action:"getMJPens", key:staffKey});
-      if (seq !== _penLoadSeq || nameAtCall !== currentName) return;
-      if (!r.success) throw new Error(r.message || "โหลดไม่สำเร็จ");
-      _mjPens = r.pens || []; _mjPensAt = Date.now();
-    } catch(e) {
-      if (seq !== _penLoadSeq) return;
-      const s2 = document.getElementById("en-pen-sel");
-      if (s2) s2.innerHTML = '<option value="">💉 โหลดแท่งยาไม่ได้ (ไม่บันทึกปากกา)</option>';
-      const h = document.getElementById("en-pen-hint"); if (h) h.textContent = "❌ " + e.message;
-      return;
-    }
+  try {
+    const r = await apiGet({action:"getMJPens", key:staffKey, date:V("en-dt")});
+    if (seq !== _penLoadSeq || nameAtCall !== currentName) return;
+    if (!r.success) throw new Error(r.message || "โหลดไม่สำเร็จ");
+    _mjPens = r.pens || []; _mjPensAt = Date.now(); _mjDayInj = r.dayInj || [];
+  } catch(e) {
+    if (seq !== _penLoadSeq) return;
+    const s2 = document.getElementById("en-pen-sel");
+    if (s2) s2.innerHTML = '<option value="">💉 โหลดแท่งยาไม่ได้ (ไม่บันทึกปากกา)</option>';
+    const h = document.getElementById("en-pen-hint"); if (h) h.textContent = "❌ " + e.message;
+    _penWant = false;   // โหลดสถานะ Stock ไม่ได้ → ไม่เลือกแท่งให้เอง กันลงซ้ำโดยไม่รู้ตัว
+    return;
   }
+  _penWant = !_penDayDone();   // ลงแล้ว → ไม่เลือกแท่ง; ยังไม่ลง → เลือกแท่งให้เลย
   fillEntryPens();
 }
+function _penDayDone(){ return (_mjDayInj || []).find(i => mjSameName(i.patient, currentName)) || null; }
+function initEntryPens(){
+  _entryPenId = newPenInjId();   // id คงที่ต่อการบันทึก 1 ครั้ง — ส่งซ้ำ (retry) แล้วฝั่ง Stock ไม่เพิ่มแถวซ้ำ
+  _penWant = false; _penDone = false; _mjDayInj = [];   // รอผลจาก Stock ก่อนค่อยเลือกแท่ง
+  return loadEntryPens(true);
+}
+function refreshPenDay(){ if (!patientMode) { _penWant = false; return loadEntryPens(false); } }
 function fillEntryPens(){
   const sel = document.getElementById("en-pen-sel"); if (!sel || !_mjPens) return;
   const keep = sel.value;
   const brand = _entryDrug || "mounjaro";
   const bn = brand === "wegovy" ? "Wegovy" : "Mounjaro";
-  const none = '<option value="">💉 ไม่บันทึกปากกา</option>';
+  const dd = _penDayDone(); _penDone = !!dd;
+  const ddPen = dd ? _mjPens.find(p => p.id === dd.penId) : null;
+  const none = dd ? `<option value="">💉 ลง Stock แล้ว${ddPen?" ("+escapeHtml(ddPen.serial)+" · "+escapeHtml(dd.dose)+" mg)":""} — ไม่บันทึกซ้ำ</option>` : '<option value="">💉 ไม่บันทึกปากกา</option>';
   const list = _mjPens.filter(p => p.brand === brand);
   if (!list.length) { sel.innerHTML = '<option value="">💉 ไม่มีแท่ง ' + bn + ' ที่ใช้อยู่</option>'; updatePenHint(); return; }
   const personal = list.filter(p => p.group === "personal");
@@ -1953,7 +1962,7 @@ function fillEntryPens(){
 function updatePenHint(){
   const h = document.getElementById("en-pen-hint"); if (!h) return;
   const selEl = document.getElementById("en-pen-sel");
-  if (selEl) selEl.classList.toggle("armed", penSelected());
+  if (selEl) { selEl.classList.toggle("armed", penSelected()); selEl.classList.toggle("done", _penDone && !penSelected()); }
   if (!penSelected()) { h.textContent = ""; if (selEl) selEl.title = ""; return; }
   const dose = parseFloat((String((document.getElementById("en-ds")||{}).value||"").match(/[\d.]+/)||[""])[0]);
   const bg = parseFloat(V("en-bg"));
@@ -1976,6 +1985,7 @@ async function openPenImport(){
   catch(e) { showModal(head + `<div style="color:#b3261e;padding:10px 0">❌ ${escapeHtml(e.message)}</div>`); return; }
   _mjPens = r.pens || []; _mjPensAt = Date.now();
   const cur = _entryDrug || "mounjaro";
+  if (!Array.isArray(r.unopened)) { showModal(head + `<div style="padding:14px 0;color:#b3261e">⚠️ Code.gs บน Apps Script ยังเป็นเวอร์ชันเก่า — ต้อง Deploy เวอร์ชันใหม่ (Manage deployments → Edit → New version) ก่อนจึงจะเห็นแท่งที่ยังไม่เปิดใช้</div>`); return; }
   _penImpList = (r.unopened || []).slice().sort((a,b) => (b.brand===cur) - (a.brand===cur));
   if (!_penImpList.length) { showModal(head + `<div style="padding:14px 0;color:var(--tx2)">ไม่มีแท่งที่ยังไม่เปิดใช้ใน Stock</div>`); return; }
   const col = b => b==="wegovy" ? "#8b5a2b" : "#7b4fb8";
@@ -2126,7 +2136,7 @@ async function renderEntry() {
       <div class="card">
         <div class="ctitle" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">ลงข้อมูล <span id="en-saved-badge"></span></div>
         <div class="en-grid"><div class="en-a">
-        <div class="fg en-date"><label>วันที่</label><input type="date" id="en-dt" value="${today()}" onchange="loadMcCharge();updateEntrySavedBadge()"></div>
+        <div class="fg en-date"><label>วันที่</label><input type="date" id="en-dt" value="${today()}" onchange="loadMcCharge();updateEntrySavedBadge();refreshPenDay()"></div>
 
         <div style="font-size:12px;font-weight:700;color:var(--tx2);margin:14px 0 8px" class="en-wt">⚖️ น้ำหนัก</div>
         <div id="en-draft-banner"></div>
@@ -2366,6 +2376,11 @@ function drawEntryMuscleChart(d) {
 }
 
 async function submitEntry() {
+  if (_submitting) return;   // กันกดบันทึกซ้ำขณะกำลังบันทึกอยู่
+  _submitting = true;
+  try { await submitEntry_(); } finally { _submitting = false; }
+}
+async function submitEntry_() {
   const dt = V("en-dt");
   if (!dt) { toast("เลือกวันที่ก่อน","err"); return; }
 
