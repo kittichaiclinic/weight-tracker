@@ -1898,10 +1898,11 @@ function updateEntrySavedBadge(){
 // ── บันทึกปากกา → Stock (MJ_Pens/MJ_Injections ชีทเดียวกับหน้า Stock) ──
 // เลือกแท่งในช่องนี้ = บันทึกการฉีดลง Stock ตอนกด "บันทึกข้อมูลทั้งหมด"; เลือก "ไม่บันทึกปากกา" = ไม่แตะ Stock
 // เปิดหน้ามาจะโหลดรายการแท่งและเลือกแท่งให้เลย (ช่องเป็นสีเขียวเมื่อจะบันทึก Stock) — ไม่ต้องการให้เลือก "ไม่บันทึกปากกา"
-let _mjPens = null, _mjPensAt = 0, _entryPenId = "", _penWant = false, _penLoadSeq = 0, _mjDayInj = [], _penDone = false, _submitting = false;
+let _mjPens = null, _mjPensAt = 0, _entryPenId = "", _penWant = false, _penLoadSeq = 0, _mjDayInj = [], _mjUnopened = [], _penDone = false, _submitting = false;
 function mjNameKey(x){ return String(x||"").replace(/\s+/g,"").replace(/^(นางสาว|น\.ส\.|นาง|นาย|คุณ|ด\.ช\.|ด\.ญ\.)/,""); }
 function mjSameName(a,b){ const x=mjNameKey(a), y=mjNameKey(b); return x.length>=3 && y.length>=3 && (x.includes(y)||y.includes(x)); }
 function newPenInjId(){ return "wt" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function penUnopened(){ const s = document.getElementById("en-pen-sel"); return (s && s.value && _mjUnopened.find(p => p.id === s.value)) || null; }
 function penSelected(){ const s = document.getElementById("en-pen-sel"); return !!(s && s.value); }
 function penUserPick(){ _penWant = penSelected(); _entryDirty = true; updatePenHint(); }
 function penAutoPick(){ if (_penWant || _penDone || !document.getElementById("en-pen-sel")) return; _penWant = true; fillEntryPens(); }
@@ -1913,7 +1914,7 @@ async function loadEntryPens(first){
     const r = await apiGet({action:"getMJPens", key:staffKey, date:V("en-dt")});
     if (seq !== _penLoadSeq || nameAtCall !== currentName) return;
     if (!r.success) throw new Error(r.message || "โหลดไม่สำเร็จ");
-    _mjPens = r.pens || []; _mjPensAt = Date.now(); _mjDayInj = r.dayInj || [];
+    _mjPens = r.pens || []; _mjPensAt = Date.now(); _mjDayInj = r.dayInj || []; _mjUnopened = r.unopened || [];
   } catch(e) {
     if (seq !== _penLoadSeq) return;
     const s2 = document.getElementById("en-pen-sel");
@@ -1941,20 +1942,22 @@ function fillEntryPens(){
   const ddPen = dd ? _mjPens.find(p => p.id === dd.penId) : null;
   const none = dd ? `<option value="">💉 ลง Stock แล้ว${ddPen?" ("+escapeHtml(ddPen.serial)+" · "+escapeHtml(dd.dose)+" mg)":""} — ไม่บันทึกซ้ำ</option>` : '<option value="">💉 ไม่บันทึกปากกา</option>';
   const list = _mjPens.filter(p => p.brand === brand);
-  if (!list.length) { sel.innerHTML = '<option value="">💉 ไม่มีแท่ง ' + bn + ' ที่ใช้อยู่</option>'; updatePenHint(); return; }
+  const unop = _mjUnopened.filter(p => p.brand === brand);   // เลือกเองได้ แต่ไม่เลือกให้อัตโนมัติ
+  if (!list.length && !unop.length) { sel.innerHTML = '<option value="">💉 ไม่มีแท่ง ' + bn + ' ที่ใช้อยู่</option>'; updatePenHint(); return; }
   const personal = list.filter(p => p.group === "personal");
   const shared = list.filter(p => p.group === "shared").sort((a,b) => b.lastSeq - a.lastSeq); // แท่งรวมที่ถูกใช้ล่าสุดขึ้นก่อน
   const latestShared = shared.length && shared[0].lastSeq > 0 ? shared[0].id : "";
   const opt = p => `<option value="${escapeHtml(p.id)}">💉 ${escapeHtml(p.serial)} · ${escapeHtml(p.dose)} mg${p.id===latestShared?" · แท่งรวมที่ถูกใช้ล่าสุด":""}</option>`;
   sel.innerHTML = none +
     (personal.length ? `<optgroup label="👤 ปากกาส่วนตัว">${personal.map(opt).join("")}</optgroup>` : "") +
-    (shared.length ? `<optgroup label="👥 แท่งรวม">${shared.map(opt).join("")}</optgroup>` : "");
+    (shared.length ? `<optgroup label="👥 แท่งรวม">${shared.map(opt).join("")}</optgroup>` : "") +
+    (unop.length ? `<optgroup label="📦 ยังไม่เปิดใช้ (จะเปิดเป็นแท่งรวม)">${unop.map(p => `<option value="${escapeHtml(p.id)}">📦 ${escapeHtml(p.serial)} · ${escapeHtml(p.dose)} mg · เปิดแท่งใหม่</option>`).join("")}</optgroup>` : "");
   let pick = "";
   if (_penWant) {
     // ปากกาส่วนตัวที่ชื่อตรงกับผู้ป่วย → ไม่มีก็แท่งรวมที่ถูกใช้ล่าสุด → ไม่มีก็แท่งแรก
     const mine = personal.find(p => mjSameName(p.serial, currentName));
     // ไม่เลือกปากกาส่วนตัวของคนอื่นให้โดยเด็ดขาด: ไม่มีทั้งของตัวเองและแท่งรวม → เว้นว่าง ให้เลือกเอง
-    pick = (keep && list.some(p => p.id === keep)) ? keep : (mine ? mine.id : (shared[0] ? shared[0].id : ""));
+    pick = (keep && list.concat(unop).some(p => p.id === keep)) ? keep : (mine ? mine.id : (shared[0] ? shared[0].id : ""));
   }
   sel.value = pick;
   updatePenHint();
@@ -1983,7 +1986,7 @@ async function openPenImport(){
   let r;
   try { r = await apiGet({action:"getMJPens", key:staffKey}); if (!r.success) throw new Error(r.message||"โหลดไม่สำเร็จ"); }
   catch(e) { showModal(head + `<div style="color:#b3261e;padding:10px 0">❌ ${escapeHtml(e.message)}</div>`); return; }
-  _mjPens = r.pens || []; _mjPensAt = Date.now();
+  _mjPens = r.pens || []; _mjPensAt = Date.now(); _mjUnopened = r.unopened || [];
   const cur = _entryDrug || "mounjaro";
   if (!Array.isArray(r.unopened)) { showModal(head + `<div style="padding:14px 0;color:#b3261e">⚠️ Code.gs บน Apps Script ยังเป็นเวอร์ชันเก่า — ต้อง Deploy เวอร์ชันใหม่ (Manage deployments → Edit → New version) ก่อนจึงจะเห็นแท่งที่ยังไม่เปิดใช้</div>`); return; }
   _penImpList = (r.unopened || []).slice().sort((a,b) => (b.brand===cur) - (a.brand===cur));
@@ -2002,7 +2005,7 @@ async function doPenImport(i){
     if (!r.success) throw new Error(r.message || "ไม่ทราบสาเหตุ");
     closeModal();
     const r2 = await apiGet({action:"getMJPens", key:staffKey});
-    if (r2.success) { _mjPens = r2.pens || []; _mjPensAt = Date.now(); }
+    if (r2.success) { _mjPens = r2.pens || []; _mjPensAt = Date.now(); _mjUnopened = r2.unopened || []; }
     _penWant = true; _entryDirty = true;
     if (p.brand !== (_entryDrug||"mounjaro")) setEntryDrug(p.brand, true); else fillEntryPens();
     const sel = document.getElementById("en-pen-sel");
@@ -2015,12 +2018,17 @@ async function savePenToStock(dt){
   const sel = document.getElementById("en-pen-sel");
   const dose = parseFloat((String(V("en-ds")).match(/[\d.]+/)||[""])[0]);
   const body = { action:"addMJInjection", id:_entryPenId, patient:currentName, penId:sel.value, dose, revenue:parseFloat(V("en-bg"))||0, injDate:dt, key:staffKey };
+  const unop = penUnopened();
   let r = await api(body);
   if (!r.success && r.duplicate) {
     if (!confirm(r.message + "\n\nบันทึกซ้ำอีกครั้งหรือไม่?")) return "ข้ามการบันทึกซ้ำ";
     r = await api({...body, force:true});
   }
-  if (r.success) { _mjPensAt = 0; return ""; }   // ล้างแคชรายการแท่ง (ข้อมูล "ใช้ล่าสุด" เปลี่ยนแล้ว)
+  if (r.success) {
+    _mjPensAt = 0;
+    if (unop && !r.opened) alert('บันทึกการฉีดแล้ว แต่แท่ง "' + unop.serial + '" ยังอยู่ในหมวดยังไม่เปิดใช้\nต้อง Deploy Code.gs เวอร์ชันใหม่ และย้ายแท่งนี้เป็นแท่งรวมในหน้า Stock');
+    return "";
+  }   // ล้างแคชรายการแท่ง (ข้อมูล "ใช้ล่าสุด" เปลี่ยนแล้ว)
   return r.message || "ไม่ทราบสาเหตุ";
 }
 // ค่าเฉลี่ยโดยประมาณ (นิ้ว) ใช้เป็นจุดเริ่มเมื่อช่องว่าง — ผู้ป่วยใหม่ไม่ต้องกดจาก 0 ขึ้นมาเอง
@@ -2428,6 +2436,8 @@ async function submitEntry_() {
     if (!ps || !ps.value) { toast("เลือกแท่งยาก่อน (หรือปิด \"บันทึกปากกา\")","err"); return; }
     const pd = parseFloat((String(V("en-ds")).match(/[\d.]+/)||[""])[0]);
     if (!(pd > 0)) { toast("เลือกโดสยาก่อนบันทึกปากกา","err"); return; }
+    const u = penUnopened();
+    if (u && !confirm('แท่ง "' + u.serial + '" (' + u.dose + ' mg) ยังไม่เปิดใช้\nบันทึกแล้วจะเปิดใช้เป็น "แท่งรวม" ใน Stock\n\nดำเนินการต่อหรือไม่?')) return;
   }
   // ลบ field ว่างออก
   Object.keys(payload).forEach(k => { if(payload[k]==="") delete payload[k]; });
