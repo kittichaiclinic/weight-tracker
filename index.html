@@ -18,17 +18,17 @@
   --nav-h:55px; /* ความสูงจริงโดยประมาณของ .nav (แถบเมนูล่างในหน้าคนไข้) — ให้ปุ่มบันทึกแบบ sticky
                    ที่ลอยเหนือมันอ้างอิงแทนใช้ bottom:0 ตรงๆ เหตุผลเดียวกับ --topbar-h ข้างบน */
 
-  /* ══ พาเลตต์ใหม่: ขาวอมชมพูอ่อน #F9F7F7 / ฟ้าอ่อนเทา #DBE2EF / น้ำเงินกลาง #3F72AF / น้ำเงินเข้ม #112D4E ══ */
+  /* ══ พาเลตต์ใหม่: ขาวอมชมพูอ่อน #F9F7F7 / ฟ้าอ่อนเทา #DBE2EF / น้ำเงินกลาง #4f8fdc / น้ำเงินเข้ม #2f4566 ══ */
   /* ตัวอักษร: น้ำเงินเข้มเกือบดำ อ่านง่ายบนพื้นอ่อนทุกจุด */
-  --ink:#112d4e;--tx:#1c3a5e;--tx2:#566b86;--tx3:#8497ae;
+  --ink:#2f4566;--tx:#1c3a5e;--tx2:#566b86;--tx3:#8497ae;
 
-  /* น้ำเงินกลาง #3F72AF = สีหลัก (ปุ่ม, แท็บ, กราฟน้ำหนัก) */
-  --rose:#3f72af;--rose-lt:#dbe2ef;--rose-dp:#112d4e;--rose-btn:#3f72af;
-  --pk:#3f72af;--pk2:#dbe2ef;--pk3:#112d4e; /* alias เดิมคงไว้เพื่อไม่พังของเก่า — ใช้เป็น text-safe accent */
+  /* น้ำเงินกลาง #4f8fdc = สีหลัก (ปุ่ม, แท็บ, กราฟน้ำหนัก) */
+  --rose:#4f8fdc;--rose-lt:#dcebf7;--rose-dp:#2f4566;--rose-btn:#4f8fdc;
+  --pk:#4f8fdc;--pk2:#dcebf7;--pk3:#2f4566; /* alias เดิมคงไว้เพื่อไม่พังของเก่า — ใช้เป็น text-safe accent */
 
   /* ฟ้าอ่อนเทา #DBE2EF = สีข้อมูล/ลิงก์ */
-  --bl:#8fa9c9;--bl2:#eef1f7;--bl-btn:#8fa9c9;
-  --pu:#3f72af;--pu2:#eef1f7;
+  --bl:#86b6ee;--bl2:#eef1f7;--bl-btn:#86b6ee;
+  --pu:#4f8fdc;--pu2:#eef1f7;
 
   /* ไม่มีสีเขียวในพาเลตต์ใหม่ จึงผสมเซจอ่อนที่กลมกลืนกับน้ำเงินไว้ใช้แทนสถานะสำเร็จ/บวก */
   --gr:#c8d8dc;--gr-tx:#5a7480;--gr2:#eef4f5;
@@ -39,7 +39,7 @@
   /* สีอันตราย/ลบ: แดงอมม่วงอุ่นๆ ให้เข้ากับโทนน้ำเงินรวม ตัวหนังสือขาว */
   --rd:#a15a6a;
 
-  --bd:#dbe2ef;--bg:#f9f7f7;--cd:#ffffff;--rad:16px;
+  --bd:#dcebf7;--bg:#f5f9ff;--cd:#ffffff;--rad:16px;
   --sh:0 3px 20px rgba(63,114,175,.14);
   --serif:'Noto Sans Thai',sans-serif;--sans:'Noto Sans Thai',sans-serif;
 }
@@ -50,7 +50,7 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .num{font-family:var(--serif);font-optical-sizing:auto;letter-spacing:-.01em}
 
 /* TOP */
-.topbar{background:linear-gradient(150deg,#112d4e,#1c3f66 78%);color:#fff;
+.topbar{background:linear-gradient(150deg,#2f4566,#3d5a85 78%);color:#fff;
   padding:15px 18px 13px;display:flex;align-items:center;gap:10px;
   position:sticky;top:0;z-index:200;box-shadow:0 3px 18px rgba(120,50,75,.2)}
 .tb-logo{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:block;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
@@ -79,11 +79,11 @@ body{font-family:var(--sans);background:var(--bg);color:var(--tx);min-height:100
 .drg-b:active{transform:scale(.94)}
 .pen-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pen-sel{flex:1 1 180px;min-width:0;height:46px;font-size:15px}
-.pen-sel.done{border-color:#2b6cb0;background:#eaf2fb;color:#1e4e8c;font-weight:700}
+.pen-sel.done{border-color:#4f8fdc;background:#eaf2fb;color:#1e4e8c;font-weight:700}
 .pen-sel.armed{border-color:#1f7a3d;background:#e9f6ee;color:#14532d;font-weight:700}
 .plan-sw{display:inline-flex;gap:6px}
 .plan-b{height:32px;padding:0 14px;border:1.5px solid var(--bd);border-radius:10px;background:var(--cd);color:var(--tx2);font-family:var(--sans);font-size:13.5px;font-weight:700;cursor:pointer;touch-action:manipulation}
-.plan-b.on{background:#1f5f8b;border-color:#1f5f8b;color:#fff}
+.plan-b.on{background:#4f8fdc;border-color:#4f8fdc;color:#fff}
 .plan-b:active{transform:scale(.95)}
 .pen-imp{flex:0 0 auto;height:46px;padding:0 12px;border:1.5px solid #7b4fb8;border-radius:12px;background:#f3ecfb;color:#5b3593;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .pen-imp:active{transform:scale(.96)}
@@ -235,7 +235,7 @@ textarea{resize:vertical;min-height:56px}
 
 /* PROGRESS */
 .pbg{background:var(--bd);border-radius:99px;height:10px;overflow:hidden}
-.pfl{height:100%;border-radius:99px;background:linear-gradient(90deg,#8fa9c9,var(--rose-dp));transition:width .7s}
+.pfl{height:100%;border-radius:99px;background:linear-gradient(90deg,#86b6ee,var(--rose-dp));transition:width .7s}
 .plb{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tx2);margin-bottom:6px}
 
 /* CHART */
@@ -391,7 +391,7 @@ textarea{resize:vertical;min-height:56px}
   box-shadow:var(--sh)}
 .img-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--rose-lt)}
 .img-date{font-size:11px;color:var(--tx2);padding:6px 7px;text-align:center}
-.img-del{width:100%;padding:6px;border:none;background:#f5e9ec;color:var(--rd);
+.img-del{width:100%;padding:6px;border:none;background:#eef5fd;color:var(--rd);
   font-size:11px;cursor:pointer;font-family:var(--sans);border-top:1px solid var(--bd)}
 
 /* NEW BODY COMPOSITION (FG2015ULB) — ให้ตรงกับหน้า server.py เป๊ะ */
@@ -608,8 +608,8 @@ html.pt-boot .main::before { content: ""; display: block; width: 26px; height: 2
 .mp-err{font-size:12.5px;color:var(--mp-r)}
 .mp-note{font-size:11px;color:var(--tx3)}
 .mp-save{font-family:var(--sans);border:0;background:var(--rose-dp);color:#fff;border-radius:12px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;width:100%}
-.mp-save:disabled,.mp-save:disabled:hover{background:#d5dae3;color:#8a94a6;opacity:1;cursor:not-allowed}
-.mp-ghost:disabled{background:#eef0f4;color:#a3abb9;border-color:#e1e5ec;cursor:not-allowed}
+.mp-save:disabled,.mp-save:disabled:hover{background:#dfe8f4;color:#8a94a6;opacity:1;cursor:not-allowed}
+.mp-ghost:disabled{background:#f3f7fc;color:#a3abb9;border-color:#dcebf7;cursor:not-allowed}
 .mp button:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
 .mp-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13.5px;z-index:600;display:flex;gap:12px;align-items:center;white-space:nowrap;max-width:92vw}
 .mp-toast span{overflow:hidden;text-overflow:ellipsis}
@@ -622,7 +622,66 @@ html.pt-boot .main::before { content: ""; display: block; width: 26px; height: 2
 .mp-toast[hidden],.mp-err[hidden]{display:none}
 
 </style>
-</head>
+<style id="cool-theme">
+:root{--ink:#2f4566;--tx:#3d4f6b;--tx2:#7488a3;--tx3:#9fb0c6;
+ --rose:#4f8fdc;--rose-lt:#e3efff;--rose-dp:#3b6fb0;--rose-btn:#4f8fdc;--pk:#4f8fdc;--pk2:#e3efff;--pk3:#3b6fb0;
+ --bl:#7bb8f0;--bl2:#eef5fd;--pu:#8d8fe0;--pu2:#f0f0ff;--gr:#bfeadd;--gr-tx:#2f8f7a;--gr2:#edfaf6;
+ --am:#5f86bd;--am2:#eef4fc;--bd:#dcebf7;--bg:#f5f9ff;--cd:#fff;--rad:18px;--sh:0 2px 12px rgba(90,140,210,.11);
+ --grad:linear-gradient(135deg,#6ecfc4,#6fa8ee 60%,#9d9af0)}
+.topbar{background:#fff;color:var(--ink);border-bottom:1.5px solid var(--bd);box-shadow:var(--sh);justify-content:center}
+.topbar h1{flex:0 0 auto;font-weight:700}
+.topbar .badge{background:var(--grad);color:#fff}
+.tb-logo{border-radius:12px;box-shadow:0 4px 12px rgba(111,168,238,.35)}
+.topbar button,.topbar a{color:var(--rose-dp)}
+.card{border:1.5px solid var(--bd)}
+.ctitle{text-transform:none;opacity:1}
+.htabs{background:transparent;box-shadow:none;gap:6px;border-radius:0}
+.htab{border:1.5px solid var(--bd)!important;border-radius:20px!important;background:#fff!important;color:var(--tx2)!important;box-shadow:var(--sh);font-weight:600}
+.htab.on{background:var(--grad)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 4px 14px rgba(111,168,238,.4)}
+.btn-pk,.entry-save-btn{background:var(--grad)!important;border-radius:22px;box-shadow:0 4px 14px rgba(111,168,238,.4)}
+.btn-sm,.btn-out{border-radius:20px}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{border-radius:12px;border-color:var(--bd)}
+input:focus,select:focus,textarea:focus{border-color:#6fa8ee;box-shadow:0 0 0 3px rgba(111,168,238,.18)}
+.nav{border-top:1.5px solid var(--bd);box-shadow:0 -3px 16px rgba(90,140,210,.1)}
+.nav button.active{color:var(--rose-dp);border-top-color:#6fa8ee;background:var(--bl2)}
+
+/* ── รอบ 2: ปุ่ม ── */
+.btn{border-radius:22px}
+.btn-gr,.btn-pu,.btn-bl,.mp-save,.mp-pick .go{background:var(--grad)!important;color:#fff!important;box-shadow:0 4px 14px rgba(111,168,238,.35)}
+.btn-bl:disabled,.mp-save:disabled{background:#dfe8f4!important;color:#8ea0ba!important;box-shadow:none}
+.mp-pick .go,.mp-save,.mp-ghost{border-radius:20px}
+.btn-sm,.btn-out,.cal-nav button,.day-close-btn,.day-open-btn{border-radius:20px!important;border:1.5px solid var(--bd);background:#fff}
+.stp-b{border:1.5px solid var(--bd);border-radius:14px;background:var(--bl2)}
+/* ── ตัวเลือกแบบแคปซูล ── */
+.chip,.mtab,.plan-b,.drg-b,.mp-cats button,.mp-pickhead button,.pen-imp,.pen-sel{border-radius:20px!important}
+.chip{background:#fff}
+.chip.on,.mtab.on,.plan-b.on,.mp-cats button[aria-pressed="true"]{background:var(--grad)!important;border-color:transparent!important;color:#fff!important}
+/* ── การ์ด/กล่อง ── */
+.sc,.pt-card,.sym-card,.metric-box,.balance-box,.appt-card,.appt-slot,.mp-pick,.mp-eat,.mp-stick,.img-card,.info-box,.lock-banner,.pi-row{border:1.5px solid var(--bd);border-radius:16px}
+.sc,.pt-card,.sym-card,.appt-card,.appt-slot{box-shadow:var(--sh)}
+.metric-box,.balance-box,.mp-stick{background:#fbfdff}
+.banner{background:linear-gradient(135deg,#e6f8f5,#e8f1ff 55%,#f0efff);border:1.5px solid var(--bd);border-radius:18px;box-shadow:var(--sh)}
+.pt-av{background:var(--grad)!important;border-radius:14px}
+.pfl{background:var(--grad)!important}
+.up-area{border-color:#bcd8f5;background:#fbfdff}
+.mp-empty{border-color:#bcd8f5}
+/* ── ตาราง แบบแอป Stock: หัวโปร่ง เส้นประ ── */
+.tbl th{background:transparent!important;color:var(--tx2)!important;border-bottom:1.5px solid var(--bd)}
+.tbl td{border-top:1px dashed var(--bd);border-bottom:none}
+/* ── ปฏิทิน ── */
+.appt-day{border-radius:14px}
+.appt-day.selected{background:var(--grad)!important;border-color:transparent!important;box-shadow:0 4px 14px rgba(111,168,238,.4)}
+/* ── หน้าต่างเด้ง / แจ้งเตือน ── */
+.modal-ov,.save-ov{background:rgba(47,69,102,.35)}
+.modal{border-radius:22px;border:1.5px solid var(--bd);box-shadow:0 12px 40px rgba(70,110,180,.22)}
+.modal-x{border:1.5px solid var(--bd);background:#fff}
+.load-ov{background:rgba(245,249,255,.75)}
+.toast.ok{background:#2f9d86;color:#fff}
+.lb{background:rgba(35,52,80,.88)}
+.more-row{border-bottom-style:dashed}
+/* รายชื่อผู้ป่วย: หัวกลุ่มเป็นการ์ดแบบแอป Stock */
+.sh{background:#fff;border:1.5px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:10px 16px;margin-bottom:8px}
+</style></head>
 <body>
 <script>
 /* กันหน้าสำหรับ staff (แถบ "Staff", แท็บผู้ป่วย/เพิ่มใหม่/สถิติ…) วาบขึ้นมาก่อนที่โหมดคนไข้จะถูกตั้งค่า:
@@ -1495,7 +1554,7 @@ function renderOnePtCard(p) {
       <div class="pt-top" onclick="selectPt('${nameJs}')">
         <div class="pt-av">${escapeHtml(p.name.charAt(0))}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeName}${isDisabled?' <span style="font-size:10.5px;font-weight:700;color:var(--rd);background:#f5e9ec;padding:1px 7px;border-radius:99px;vertical-align:middle">ปิดใช้งานแล้ว</span>':""}</div>
+          <div style="font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${safeName}${isDisabled?' <span style="font-size:10.5px;font-weight:700;color:var(--rd);background:#eef5fd;padding:1px 7px;border-radius:99px;vertical-align:middle">ปิดใช้งานแล้ว</span>':""}</div>
           <div style="font-size:12px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.startWeight} → ${p.goalWeight} kg · เริ่ม ${p.startDate}</div>
           <div style="font-size:11.5px;color:${p.lastActiveDate?"var(--tx3)":"var(--rd)"};margin-top:1px">${lastActiveTxt}</div>
         </div>
@@ -1511,7 +1570,7 @@ function renderOnePtCard(p) {
           ${isDisabled
             ? `<button class="btn-sm" style="background:var(--gr2);color:var(--gr-tx);border:1px solid var(--gr)" onclick="toggleLinkDisabled('${nameJs}',false,this)">🔓 เปิดลิงก์</button>`
             : `<button class="btn-sm" style="background:#fdf0e3;color:#b5650a;border:1px solid #f0d4b0" onclick="toggleLinkDisabled('${nameJs}',true,this)">🔒 ปิดลิงก์</button>`}
-          <button class="btn-sm" style="background:#f5e9ec;color:var(--rd);border:1px solid #dfc0c8"
+          <button class="btn-sm" style="background:#eef5fd;color:var(--rd);border:1px solid #dfc0c8"
             onclick="confirmDeletePt('${nameJs}')">🗑 ลบ</button>
         </div>
       </div>
@@ -1809,8 +1868,8 @@ function drawNbWeightChart(recs, pd) {
   const vals = recs.map(r => parseFloat(r.weight));
   const goal = pd && pd.goalWeight ? parseFloat(pd.goalWeight) : null;
   const F = {family:"Noto Sans Thai"};
-  const datasets = [{ label:"น้ำหนัก (kg)", data:vals, borderColor:"#377fbe", backgroundColor:"rgba(55,127,190,.1)",
-    borderWidth:2.5, tension:.3, spanGaps:true, pointBackgroundColor:"#377fbe", pointRadius:5 }];
+  const datasets = [{ label:"น้ำหนัก (kg)", data:vals, borderColor:"#4aa8c8", backgroundColor:"rgba(55,127,190,.1)",
+    borderWidth:2.5, tension:.3, spanGaps:true, pointBackgroundColor:"#4aa8c8", pointRadius:5 }];
   if (goal) datasets.push({ label:"เป้าหมาย", data:labels.map(() => goal), borderColor:"#549ad4", borderWidth:1.5, borderDash:[5,5], pointRadius:0 });
   const lo = Math.min(...vals, goal || Infinity), hi = Math.max(...vals);
   nbWeightChart = new Chart(ctx, {
@@ -2414,7 +2473,7 @@ function drawEntryChart(d) {
   if (enChart) enChart.destroy();
   const recs = d.records.filter(r=>r.weight!==null);
   enChart = makeLineChart(ctx, "น้ำหนัก (kg)",
-    recs.map(r=>r.weight), recs.map(r=>r.date), "#377fbe", d.goalWeight);
+    recs.map(r=>r.weight), recs.map(r=>r.date), "#4aa8c8", d.goalWeight);
 }
 
 function drawEntryFatChart(d) {
@@ -2868,7 +2927,7 @@ function drawFactChart(d) {
   if (wChart) wChart.destroy();
   const recs = d.records.filter(r=>r.weight!==null);
   wChart = makeLineChart(ctx, "น้ำหนัก (kg)",
-    recs.map(r=>r.weight), recs.map(r=>r.date), "#377fbe", d.goalWeight);
+    recs.map(r=>r.weight), recs.map(r=>r.date), "#4aa8c8", d.goalWeight);
 }
 
 async function submitFact() {
@@ -3784,7 +3843,7 @@ async function mpMakeImage() {
   const F = '"Noto Sans Thai",sans-serif';
   try { await Promise.all([document.fonts.load('500 40px "Noto Sans Thai"'), document.fonts.load('400 30px "Noto Sans Thai"'), document.fonts.load('600 30px "Noto Sans Thai"')]); } catch(e) {}
   const T = { k: MP.k, p: MP.p }, t = mpTotals(), its = MP.items;
-  const C = { bg:"#f4f7fb", ink:"#112d4e", muted:"#566b86", line:"#dbe2ef", acc:"#112d4e", kcal:"#9a6a1f", kS:"#f6ecd8", prot:"#3f72af", pS:"#dbe2ef", red:"#b6372b", green:"#2b7a4b" };
+  const C = { bg:"#f4f7fb", ink:"#2f4566", muted:"#566b86", line:"#dcebf7", acc:"#2f4566", kcal:"#9a6a1f", kS:"#f6ecd8", prot:"#4f8fdc", pS:"#dcebf7", red:"#b6372b", green:"#2b7a4b" };
   const W = 1080, P = 64;
   const H = 250 + 330 + 86 + its.length * 64 + 150;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
@@ -4621,7 +4680,7 @@ async function renderAppt() {
           <div style="font-size:16px;font-weight:700;color:var(--tx);margin-bottom:4px">${thDate(myAppt.date)}</div>
           <div class="num" style="font-size:32px;font-weight:500;color:var(--rose-dp)">${String(myAppt.time).substring(0,5)} น.</div>
         </div>
-        <button class="btn" style="background:#f5e9ec;color:var(--rd);font-size:13px" onclick="cancelAppt('${myAppt.id}')">ยกเลิกการนัด</button>
+        <button class="btn" style="background:#eef5fd;color:var(--rd);font-size:13px" onclick="cancelAppt('${myAppt.id}')">ยกเลิกการนัด</button>
       </div>`;
       return;
     }
@@ -4708,16 +4767,16 @@ async function renderAppt() {
 
       let bg = "#fff", color = "var(--tx)", border = "var(--bd)", sub = "", opacity = 1;
       if (!schedOpen) { bg = "var(--bg)"; color = "var(--tx3)"; sub = `<span style="font-size:11px">ปิด</span>`; }
-      else if (isFull) { bg = "#f5e9ec"; sub = `<span style="font-size:11px;font-weight:600;color:var(--rd)">เต็ม</span>`; }
+      else if (isFull) { bg = "#eef5fd"; sub = `<span style="font-size:11px;font-weight:600;color:var(--rd)">เต็ม</span>`; }
       else if (info) sub = `<span style="font-size:11px;font-weight:600;color:var(--gr-tx)">ว่าง ${info.total - info.booked}</span>`;
       if (isPast || (!info && schedOpen)) opacity = .5;   // ผ่านไปแล้ว/ไกลเกิน 14 วัน — ดูได้แต่จองไม่ได้
-      if (isSel) { bg = "var(--rose-btn)"; color = "#fff"; border = "var(--rose-btn)"; sub = sub.replace(/color:[^;"]*/g, "color:#fff"); opacity = 1; }
+      if (isSel) { bg = "var(--grad)"; color = "#fff"; border = "transparent"; sub = sub.replace(/color:[^;"]*/g, "color:#fff"); opacity = 1; }
       // วันนัดโดยประมาณมีกรอบเสมอ — ถ้าถูกเลือกอยู่ (พื้นน้ำเงิน) ให้เป็นกรอบขาวด้านในซ้อนกรอบกรมท่าด้านนอก ยังเห็นว่าเป็นวันเดียวกับที่ระบบแนะนำ
       const ring = isEst ? (isSel ? "box-shadow:0 0 0 2px #fff inset,0 0 0 2px var(--rose-dp);" : "box-shadow:0 0 0 2px var(--rose-dp) inset;") : "";
       const isToday = ds === todayStr;
       const click = canPick && !isFull ? `onclick="selApptDay2('${ds}')"` : (canPick ? `onclick="selApptDay2('${ds}')"` : "");
 
-      cells += `<div ${click} style="text-align:center;padding:5px 1px 4px;border-radius:10px;min-height:54px;
+      cells += `<div ${click} style="text-align:center;padding:5px 1px 4px;border-radius:14px;min-height:54px;
           border:1.5px solid ${border};background:${bg};color:${color};opacity:${opacity};${ring}
           cursor:${canPick ? "pointer" : "default"};overflow:hidden">
         <div style="font-size:17px;font-weight:${isToday ? 800 : 700};line-height:1.25;${isToday ? "text-decoration:underline;" : ""}">${dn}</div>
