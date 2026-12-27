@@ -1992,8 +1992,8 @@ function openFlatChooser(){
 }
 function openPenExisting(){
   const head = `<div class="modal-title">💉 เลือกจากปากกาที่มีอยู่<span class="modal-x" onclick="closeModal()">✕</span></div>`;
-  const list = (_mjPens || []).slice().sort((a,b) => (b.group==="personal") - (a.group==="personal") || b.lastSeq - a.lastSeq);
-  if (!list.length) { showModal(head + `<div style="padding:14px 0;color:var(--tx2)">ไม่มีแท่งที่ใช้อยู่ — ใช้ "นำเข้าปากกาส่วนตัว"</div>`); return; }
+  const list = (_mjPens || []).filter(p => p.group === "personal").sort((a,b) => b.lastSeq - a.lastSeq);
+  if (!list.length) { showModal(head + `<div style="padding:14px 0;color:var(--tx2)">ไม่มีปากกาส่วนตัว — ใช้ "นำเข้าปากกาส่วนตัว"</div>`); return; }
   showModal(head + `<div style="max-height:60vh;overflow-y:auto">` + list.map(p => `<button type="button" class="pi-row" data-id="${escapeHtml(p.id)}" onclick="pickExistingPen(this.dataset.id)">💉 <b>${escapeHtml(p.serial)}</b> · ${escapeHtml(p.dose)} mg<span class="pi-b" style="background:${p.brand==="wegovy"?"#8b5a2b":"#7b4fb8"}">${p.group==="personal"?"ส่วนตัว":"แท่งรวม"}</span></button>`).join("") + `</div>`);
 }
 function pickExistingPen(id){
@@ -2003,6 +2003,7 @@ function pickExistingPen(id){
   const sel = document.getElementById("en-pen-sel");
   if (sel) { sel.value = p.id; updatePenHint(); }
 }
+function stylePenImp(){ document.querySelectorAll(".pen-imp").forEach(el => el.style.opacity = (_noInj || _payPlan !== "flat") ? ".35" : ""); }
 function penSelected(){ const s = document.getElementById("en-pen-sel"); return !_noInj && !!(s && s.value); }
 // ครั้งที่มาชั่ง/วัดอย่างเดียว: ไม่บังคับแท่งปากกา ไม่ลง Stock และไม่บันทึกโดส
 function setNoInj(on){
@@ -2010,6 +2011,7 @@ function setNoInj(on){
   const b = document.getElementById("en-noinj"); if (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
   document.querySelectorAll(".drg-b, #en-pen-sel, .pen-imp").forEach(el => el.style.opacity = on ? ".35" : "");
   if (on) markNeed("en-pen-sel", false);
+  stylePenImp();
   updatePenHint();
 }
 document.addEventListener("click", e => { if (_noInj && e.target.closest && e.target.closest(".drg-b, .pen-imp")) setNoInj(false); }, true);
@@ -2057,10 +2059,13 @@ function fillEntryPens(){
   const dd = _penDayDone(); _penDone = !!dd;
   const ddPen = dd ? _mjPens.find(p => p.id === dd.penId) : null;
   const none = dd ? `<option value="">💉 ลง Stock แล้ว${ddPen?" ("+escapeHtml(ddPen.serial)+" · "+escapeHtml(dd.dose)+" mg)":""} — ไม่บันทึกซ้ำ</option>` : '<option value="">💉 — เลือกแท่งปากกา —</option>';
-  const list = _mjPens.filter(p => p.brand === brand);
-  const unop = _mjUnopened.filter(p => p.brand === brand);   // เลือกเองได้ แต่ไม่เลือกให้อัตโนมัติ
   const flat = _payPlan === "flat";
-  if (!list.length && !unop.length) { sel.innerHTML = '<option value="">💉 ไม่มีแท่ง ' + bn + ' ที่ใช้อยู่</option>'; updatePenHint(); return; }
+  // รายสัปดาห์/รายเดือน → ห้ามแท่งส่วนตัว · เหมาปากกา → ห้ามแท่งรวม (และแท่งที่ยังไม่เปิดใช้ซึ่งจะกลายเป็นแท่งรวม)
+  stylePenImp();
+  if (!_payPlan && !dd) { sel.innerHTML = '<option value="">💉 เลือกรายสัปดาห์ / รายเดือน / เหมาปากกา ก่อน</option>'; sel.value = ""; updatePenHint(); return; }
+  const list = _mjPens.filter(p => p.brand === brand && p.group === (flat ? "personal" : "shared"));
+  const unop = flat ? [] : _mjUnopened.filter(p => p.brand === brand);   // เลือกเองได้ แต่ไม่เลือกให้อัตโนมัติ
+  if (!list.length && !unop.length) { sel.innerHTML = '<option value="">' + (flat ? '💉 ยังไม่มีปากกาส่วนตัว — แตะ "เหมาปากกา" เพื่อนำเข้า' : '💉 ไม่มีแท่งรวม ' + bn) + '</option>'; updatePenHint(); return; }
   const personal = list.filter(p => p.group === "personal");
   const shared = list.filter(p => p.group === "shared").sort((a,b) => b.lastSeq - a.lastSeq); // แท่งรวมที่ถูกใช้ล่าสุดขึ้นก่อน
   const latestShared = shared.length && shared[0].lastSeq > 0 ? shared[0].id : "";
@@ -2076,8 +2081,8 @@ function fillEntryPens(){
   if (_penWant) {
     // เหมาปากกา → ปากกาส่วนตัวเท่านั้น · รายสัปดาห์/รายเดือน → แท่งรวม · ยังไม่ระบุ → ส่วนตัวก่อน แล้วแท่งรวม
     // ไม่เลือกปากกาส่วนตัวของคนอื่นให้โดยเด็ดขาด: ไม่มีทั้งของตัวเองและแท่งรวม → เว้นว่าง ให้เลือกเอง
-    const auto = flat ? mine : (_payPlan ? shared[0] : (mine || shared[0]));
-    pick = (keep && list.concat(flat ? [] : unop).some(p => p.id === keep)) ? keep : (auto ? auto.id : "");
+    const auto = flat ? mine : shared[0];
+    pick = (keep && list.concat(unop).some(p => p.id === keep)) ? keep : (auto ? auto.id : "");
   }
   sel.value = pick;
   updatePenHint();
@@ -2101,6 +2106,7 @@ function penImportName(){
 }
 let _penImpList = [];
 async function openPenImport(){
+  if (_payPlan !== "flat") { toast("นำเข้าปากกาส่วนตัวได้เมื่อเลือก \"เหมาปากกา\" เท่านั้น","err"); return; }
   if (!currentName) { toast("ยังไม่ได้เลือกผู้ป่วย","err"); return; }
   const head = `<div class="modal-title">📥 นำเข้าปากกาส่วนตัว<span class="modal-x" onclick="closeModal()">✕</span></div>`;
   showModal(head + `<div style="padding:18px 0;text-align:center;color:var(--tx2)">กำลังโหลดแท่งที่ยังไม่เปิดใช้...</div>`);
@@ -2263,7 +2269,7 @@ async function renderEntry() {
 
     v.innerHTML = `
       <div class="card">
-        <div class="ctitle" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">ลงข้อมูล ${patientMode?"":`<span class="plan-sw" id="en-plan">${[["weekly","รายสัปดาห์"],["monthly","รายเดือน"],["flat","เหมาปากกา"]].map(([k,t])=>`<button type="button" class="plan-b${d.payPlan===k?" on":""}" data-plan="${k}" onclick="setPayPlan('${k}')">${t}</button>`).join("")}</span><button type="button" class="plan-b" id="en-noinj" aria-pressed="false" onclick="setNoInj(!_noInj)">🚫 ไม่ได้ฉีดวันนี้</button>`} <span id="en-saved-badge"></span></div>
+        <div class="ctitle" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">ลงข้อมูล ${patientMode?"":`<span class="plan-sw" id="en-plan">${[["weekly","รายสัปดาห์"],["monthly","รายเดือน"],["flat","เหมาปากกา"]].map(([k,t])=>`<button type="button" class="plan-b${d.payPlan===k&&k==="flat"?" on":""}" data-plan="${k}" onclick="setPayPlan('${k}')">${t}</button>`).join("")}</span><button type="button" class="plan-b" id="en-noinj" aria-pressed="false" onclick="setNoInj(!_noInj)">🚫 ไม่ได้ฉีดวันนี้</button>`} <span id="en-saved-badge"></span></div>
         <div class="en-grid"><div class="en-a">
         <div class="fg en-date"><label>วันที่</label><input type="date" id="en-dt" value="${today()}" onchange="loadMcCharge();updateEntrySavedBadge();refreshPenDay()"></div>
 
@@ -2387,7 +2393,7 @@ async function renderEntry() {
     updateEntrySavedBadge();
     _entryDrug = null;
     { const recs = d.records || []; let ld = null; for (let i=recs.length-1;i>=0;i--) { if (String(recs[i].dose==null?"":recs[i].dose).trim()) { ld = recs[i]; break; } } initEntryDrug(ld); }
-    if (!patientMode) { _payPlan = d.payPlan || ""; initEntryPens(); } // ใช้ยา/โดสจากครั้งล่าสุดที่มีบันทึกโดสจริง (แถวน้ำหนักล้วนจากเครื่องชั่งไม่มีโดส)
+    if (!patientMode) { _payPlan = d.payPlan === "flat" ? "flat" : ""; initEntryPens(); } // ใช้ยา/โดสจากครั้งล่าสุดที่มีบันทึกโดสจริง (แถวน้ำหนักล้วนจากเครื่องชั่งไม่มีโดส)
     if (!patientMode) { checkDraftScaleReading(); loadMcCharge(); }
   } catch(e) { v.innerHTML = err(e.message); }
 }
@@ -2526,8 +2532,10 @@ function checkPlanAndPen(){
   if (_penState === "fail") return confirm("โหลดแท่งยาจาก Stock ไม่ได้\nบันทึกข้อมูลโดยไม่ลงปากกา?");
   if (_penDayDone()) return true;   // ลง Stock ของวันนี้ไปแล้ว ไม่ต้องเลือกซ้ำ
   const brand = _entryDrug || "mounjaro";
-  if (![...(_mjPens||[]), ..._mjUnopened].some(p => p.brand === brand))
-    return confirm("ใน Stock ไม่มีแท่ง " + (brand==="wegovy"?"Wegovy":"Mounjaro") + "\nบันทึกข้อมูลโดยไม่ลงปากกา?");
+  const flat = _payPlan === "flat";
+  // เหมาปากกาใช้ได้: ปากกาส่วนตัว หรือแท่งยังไม่เปิดใช้ (ไว้นำเข้า) · รายสัปดาห์/รายเดือน: แท่งรวม หรือแท่งยังไม่เปิดใช้
+  if (![...(_mjPens||[]).filter(p => p.group === (flat ? "personal" : "shared")), ..._mjUnopened].some(p => p.brand === brand))
+    return confirm("ใน Stock ไม่มีแท่ง " + (brand==="wegovy"?"Wegovy":"Mounjaro") + " ที่ใช้กับรูปแบบนี้ได้\nบันทึกข้อมูลโดยไม่ลงปากกา?");
   markNeed("en-pen-sel", true); toast("กรุณาเลือกแท่งปากกาที่ใช้ ก่อนบันทึก","err");
   if (_payPlan === "flat") openFlatChooser();
   return false;
