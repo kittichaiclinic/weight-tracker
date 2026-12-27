@@ -2316,6 +2316,8 @@ async function renderEntry() {
         <button class="btn btn-pk entry-save-btn" onclick="submitEntry()" style="margin-top:16px">💾 บันทึกข้อมูลทั้งหมด</button>
       </div>
 
+      ${(()=>{ const mr = d.records.filter(r=>r.chest||r.waist||r.hip||r.armR||r.armL||r.thighR||r.thighL); return mr.length ? bodyFigure(mr, d.sex) : ""; })()}
+
       ${planSummary}${personalInfoSummary}${planForm}
 
       <div class="card">
